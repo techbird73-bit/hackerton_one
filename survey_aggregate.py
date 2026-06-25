@@ -21,6 +21,7 @@
   4) '기타(주관식)' : 숫자코드 대신 자유기재 텍스트 / 정의 외 숫자 -> 해당 문항의 '기타'로 집계
 """
 
+import os
 import sys
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -29,9 +30,26 @@ from collections import Counter, OrderedDict
 
 # ---------------------------------------------------------------------------
 # 0. 입출력 경로
+#    ▶ 여기 두 값을 본인 파일 경로에 맞게 직접 수정하면 됩니다.
+#    ▶ 명령행 인자로 넘기면(예: python analyze_survey.py 원자료.xlsx 결과.xlsx)
+#      그 값이 우선 적용됩니다. (Jupyter/Colab 등에서 잘못된 argv가 들어오는 경우를
+#      막기 위해, .xlsx 로 끝나는 실제 값일 때만 덮어씁니다.)
 # ---------------------------------------------------------------------------
-IN_PATH = sys.argv[1] if len(sys.argv) > 1 else "설문결과_원자료.xlsx"
-OUT_PATH = sys.argv[2] if len(sys.argv) > 2 else "적극행정_설문_집계결과.xlsx"
+IN_PATH = "설문결과_원자료.xlsx"            # ← 원자료(입력) 파일 경로
+OUT_PATH = "적극행정_설문_집계결과.xlsx"     # ← 집계결과(출력) 파일 경로
+
+
+def _arg(idx):
+    """명령행 인자가 .xlsx 로 끝나는 실제 값일 때만 반환."""
+    if len(sys.argv) > idx:
+        v = (sys.argv[idx] or "").strip()
+        if v.lower().endswith(".xlsx"):
+            return v
+    return None
+
+
+IN_PATH = _arg(1) or IN_PATH
+OUT_PATH = _arg(2) or OUT_PATH
 
 # 데이터 컬럼 순서 (원자료 헤더 기준)
 DATA_COLS = ['구분', '자치단체', '설문참여자', '소속기관코드',
@@ -440,6 +458,11 @@ def _finish(ws, widths, header_row=3, freeze=None):
 
 # ---------------------------------------------------------------------------
 def main():
+    if not os.path.isfile(IN_PATH):
+        print('[오류] 입력 파일을 찾을 수 없습니다: %r' % IN_PATH)
+        print('       코드 상단의 IN_PATH 값을 실제 원자료 경로로 수정하거나,')
+        print('       실행 시 인자로 넘기세요:  python analyze_survey.py "원자료.xlsx" "결과.xlsx"')
+        sys.exit(1)
     print(f'· 원자료 로딩: {IN_PATH}')
     regions, records = load_records(IN_PATH)
     print(f'· 지역 {len(regions)}개 / 응답자 {len(records):,}명')
